@@ -1,7 +1,11 @@
+from functools import wraps
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_POST
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -9,7 +13,20 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from app.serializers import RegisterSerializer
+from app.forms import SchoolForm
+from app.models import School
 from app.services.user_service import UserService
+
+
+def admin_required(view_func):
+    @wraps(view_func)
+    @login_required(login_url="web_login")
+    def wrapped_view(request, *args, **kwargs):
+        if request.user.role != "admin":
+            raise PermissionDenied
+        return view_func(request, *args, **kwargs)
+
+    return wrapped_view
 
 
 def login_page(request):
@@ -54,15 +71,52 @@ def register_page(request):
 
 @login_required(login_url="web_login")
 def schools_page(request):
-    schools = [
-        {"name": "École Les Petits Explorateurs", "city": "Tunis", "level": "Maternelle et primaire"},
-        {"name": "Institut Al Amal", "city": "Sfax", "level": "Primaire et collège"},
-        {"name": "École Nouvelle Génération", "city": "Sousse", "level": "Maternelle et primaire"},
-        {"name": "Lycée Ibn Khaldoun", "city": "Tunis", "level": "Collège et lycée"},
-        {"name": "École des Oliviers", "city": "Nabeul", "level": "Primaire et collège"},
-        {"name": "Collège Horizon", "city": "Monastir", "level": "Collège et lycée"},
-    ]
-    return render(request, "app/schools.html", {"schools": schools})
+    return render(request, "app/schools.html", {
+        "schools": School.objects.all(),
+        "can_manage_schools": request.user.role == "admin",
+    })
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def school_create_page(request):
+    form = SchoolForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "L'école a été ajoutée.")
+        return redirect("web_schools")
+
+    return render(request, "app/school_form.html", {
+        "form": form,
+        "page_title": "Ajouter une école",
+        "submit_label": "Ajouter l'école",
+    })
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def school_update_page(request, school_id):
+    school = get_object_or_404(School, pk=school_id)
+    form = SchoolForm(request.POST if request.method == "POST" else None, instance=school)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "L'école a été modifiée.")
+        return redirect("web_schools")
+
+    return render(request, "app/school_form.html", {
+        "form": form,
+        "page_title": "Modifier une école",
+        "submit_label": "Enregistrer les modifications",
+    })
+
+
+@admin_required
+@require_POST
+def school_delete_page(request, school_id):
+    school = get_object_or_404(School, pk=school_id)
+    school.delete()
+    messages.success(request, "L'école a été supprimée.")
+    return redirect("web_schools")
 
 
 @require_POST

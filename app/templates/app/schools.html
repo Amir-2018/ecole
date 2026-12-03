@@ -6,14 +6,26 @@
 <section>
     <span class="role">{{ request.user.get_role_display }}</span>
     <h1 style="margin-top: 1rem;">Liste des écoles</h1>
-    <p class="muted">Bienvenue {{ request.user.name }}. Voici quelques écoles fictives.</p>
+    <p class="muted">Bienvenue {{ request.user.name }}. Voici les écoles disponibles.</p>
+    {% if can_manage_schools %}
+        <p><a class="button" href="{% url 'school_create' %}">Ajouter une école</a></p>
+    {% endif %}
     <div class="school-grid">
         {% for school in schools %}
             <article class="school-card">
                 <h2>{{ school.name }}</h2>
                 <p>{{ school.city }}</p>
                 <p>{{ school.level }}</p>
+                {% if can_manage_schools %}
+                    <p><a href="{% url 'school_update' school.id %}">Modifier</a></p>
+                    <form method="post" action="{% url 'school_delete' school.id %}">
+                        {% csrf_token %}
+                        <button type="submit">Supprimer</button>
+                    </form>
+                {% endif %}
             </article>
+        {% empty %}
+            <p class="muted">Aucune école n'est enregistrée pour le moment.</p>
         {% endfor %}
     </div>
 </section>
