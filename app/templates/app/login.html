@@ -1,0 +1,23 @@
+{% extends "app/base.html" %}
+
+{% block title %}Connexion | Portail des écoles{% endblock %}
+
+{% block content %}
+<section class="auth-card">
+    <h1>Bon retour !</h1>
+    <p class="muted">Connectez-vous pour découvrir la liste des écoles.</p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="field">
+            <label for="username">Nom d'utilisateur</label>
+            <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+            <label for="password">Mot de passe</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit">Se connecter</button>
+    </form>
+    <p class="muted">Pas encore de compte ? <a href="{% url 'web_register' %}">Créer un compte</a></p>
+</section>
+{% endblock %}

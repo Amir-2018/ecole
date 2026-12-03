@@ -1,0 +1,20 @@
+{% extends "app/base.html" %}
+
+{% block title %}Les écoles | Portail des écoles{% endblock %}
+
+{% block content %}
+<section>
+    <span class="role">{{ request.user.get_role_display }}</span>
+    <h1 style="margin-top: 1rem;">Liste des écoles</h1>
+    <p class="muted">Bienvenue {{ request.user.name }}. Voici quelques écoles fictives.</p>
+    <div class="school-grid">
+        {% for school in schools %}
+            <article class="school-card">
+                <h2>{{ school.name }}</h2>
+                <p>{{ school.city }}</p>
+                <p>{{ school.level }}</p>
+            </article>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

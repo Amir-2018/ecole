@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Portail des écoles{% endblock %}</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            color: #172033;
+            background: #f3f6fb;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; }
+        a { color: #3156c8; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem clamp(1.25rem, 5vw, 4rem);
+            background: #fff;
+            border-bottom: 1px solid #e6eaf1;
+        }
+        .brand { color: #172033; font-size: 1.15rem; font-weight: 750; }
+        .topbar nav { display: flex; align-items: center; gap: 1rem; }
+        .page { width: min(100% - 2rem, 1040px); margin: 3rem auto; }
+        .auth-card {
+            width: min(100%, 460px);
+            margin: 3rem auto;
+            padding: 2rem;
+            background: #fff;
+            border: 1px solid #e6eaf1;
+            border-radius: 18px;
+            box-shadow: 0 16px 40px rgb(23 32 51 / 7%);
+        }
+        h1 { margin: 0 0 .5rem; font-size: clamp(1.7rem, 4vw, 2.25rem); }
+        .muted { color: #697386; line-height: 1.6; }
+        .field { margin: 1.1rem 0; }
+        label { display: block; margin-bottom: .45rem; font-weight: 650; }
+        input {
+            width: 100%;
+            padding: .8rem .9rem;
+            border: 1px solid #d7ddea;
+            border-radius: 9px;
+            font: inherit;
+        }
+        input:focus { outline: 3px solid rgb(49 86 200 / 17%); border-color: #3156c8; }
+        button, .button {
+            display: inline-block;
+            padding: .78rem 1rem;
+            color: #fff;
+            background: #3156c8;
+            border: 0;
+            border-radius: 9px;
+            font: inherit;
+            font-weight: 650;
+            cursor: pointer;
+        }
+        button:hover, .button:hover { background: #2445aa; text-decoration: none; }
+        .auth-card button { width: 100%; margin-top: .5rem; }
+        .messages { padding: 0; list-style: none; }
+        .message { margin: 1rem 0; padding: .8rem 1rem; border-radius: 9px; background: #eaf0ff; }
+        .message.error { color: #8d2430; background: #fff0f0; }
+        .error-list { margin: .4rem 0 0; padding-left: 1.2rem; color: #a12632; font-size: .9rem; }
+        .school-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 2rem; }
+        .school-card { padding: 1.4rem; background: #fff; border: 1px solid #e6eaf1; border-radius: 14px; }
+        .school-card h2 { margin: 0 0 .65rem; font-size: 1.15rem; }
+        .school-card p { margin: .35rem 0; color: #697386; }
+        .role { padding: .3rem .6rem; color: #2445aa; background: #eaf0ff; border-radius: 999px; font-size: .85rem; }
+        @media (max-width: 520px) {
+            .topbar { align-items: flex-start; }
+            .topbar nav { flex-direction: column; align-items: flex-end; gap: .5rem; }
+            .auth-card { margin: 1.5rem auto; padding: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{% url 'web_home' %}">Portail des écoles</a>
+        <nav>
+            {% if request.user.is_authenticated %}
+                <span>{{ request.user.username }}</span>
+                <form method="post" action="{% url 'web_logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Déconnexion</button>
+                </form>
+            {% else %}
+                <a href="{% url 'web_login' %}">Connexion</a>
+                <a href="{% url 'web_register' %}">Inscription</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main class="page">
+        {% if messages %}
+            <ul class="messages">
+                {% for message in messages %}
+                    <li class="message {% if message.tags == 'error' %}error{% endif %}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
