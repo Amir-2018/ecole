@@ -16,7 +16,7 @@ La page d'inscription et l'API acceptent une photo de profil JPG, PNG ou WEBP de
 
 ## Écoles
 
-Une école comprend un nom, une adresse, une ville, les niveaux scolaires, le nombre d'élèves et une photo facultative (JPG, PNG ou WEBP, 5 Mo maximum). Les utilisateurs authentifiés peuvent consulter `/schools/`; le rôle `admin` donne accès aux pages d'ajout, de modification et de suppression. Les suppressions utilisent une requête POST protégée par CSRF.
+Une école comprend un nom, une adresse, une ville, les niveaux scolaires, le nombre d'élèves et une photo facultative (JPG, PNG ou WEBP, 5 Mo maximum). Les utilisateurs authentifiés consultent `/schools/` et voient les mêmes fiches en lecture seule. Les administrateurs disposent d'un lien latéral vers `/schools/manage/`, où ils peuvent ajouter, modifier ou supprimer les écoles. Les suppressions utilisent une requête POST protégée par CSRF.
 
 ### Organisation du CRUD
 

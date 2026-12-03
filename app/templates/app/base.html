@@ -29,10 +29,12 @@
         a { color: var(--ink); text-decoration: none; }
         a:hover { color: #3F5110; }
         .topbar {
+            min-height: 64px;
             padding: .8rem clamp(1rem, 5vw, 4rem);
             background: var(--surface);
             border-bottom: 1px solid var(--line);
         }
+        .topbar-with-sidebar { padding-right: 0; padding-left: 0; }
         .topbar-inner {
             display: flex;
             align-items: center;
@@ -41,6 +43,9 @@
             width: min(100%, 1160px);
             margin: 0 auto;
         }
+        .topbar-with-sidebar .topbar-inner { width: 100%; max-width: none; margin: 0; }
+        .topbar-with-sidebar .brand { margin-left: 5px; }
+        .topbar-with-sidebar .user-menu { margin-left: 5px; }
         .brand {
             display: inline-flex;
             align-items: center;
@@ -73,6 +78,14 @@
         .nav-link-primary { background: var(--accent); }
         .nav-link-primary:hover { background: #A8C51D; }
         .user-chip { background: transparent; }
+        .user-menu { position: relative; }
+        .user-menu > summary { cursor: pointer; list-style: none; }
+        .user-menu > summary::-webkit-details-marker { display: none; }
+        .user-menu-chevron { margin-left: .1rem; font-size: .72rem; transition: transform .15s ease; }
+        .user-menu[open] .user-menu-chevron { transform: rotate(180deg); }
+        .user-menu-panel { position: absolute; z-index: 20; top: calc(100% + .45rem); right: 0; min-width: 180px; padding: .4rem; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; box-shadow: var(--shadow); }
+        .user-menu-panel form { margin: 0; }
+        .user-menu-panel button { width: 100%; justify-content: flex-start; }
         .user-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
         .topbar form { margin: 0; }
         .page { width: min(100% - 2rem, 1160px); margin: clamp(2rem, 5vw, 4rem) auto; }
@@ -149,6 +162,17 @@
         .school-actions button { padding: .5rem .6rem; color: #88352F; background: #FFF0ED; font-size: .88rem; }
         .empty-state { grid-column: 1 / -1; padding: 2.5rem 1.5rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); text-align: center; }
         .empty-state i { display: block; margin-bottom: .8rem; color: #65720E; font-size: 1.8rem; }
+        .portal-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+        .portal-layout.with-sidebar { grid-template-columns: 240px minmax(0, 1fr); }
+        .page.page-with-sidebar { width: 100%; max-width: none; margin: 0; }
+        .page-with-sidebar .portal-layout.with-sidebar { gap: 0; min-height: calc(100vh - 64px); }
+        .school-sidebar { position: sticky; top: 0; align-self: stretch; height: calc(100vh - 64px); height: calc(100dvh - 64px); min-height: calc(100vh - 64px); min-height: calc(100dvh - 64px); padding: 1.5rem 1rem; overflow-y: auto; color: var(--surface); background: #111C1A; }
+        .school-sidebar .eyebrow { color: var(--accent); }
+        .school-sidebar nav ul { margin: .8rem 0 0; padding: 0; list-style: none; }
+        .school-sidebar a { display: flex; align-items: center; gap: .65rem; padding: .8rem .75rem; color: var(--surface); border-radius: 4px; font-weight: 700; }
+        .school-sidebar a:hover, .school-sidebar a[aria-current="page"] { color: var(--accent); background: #26332F; text-decoration: none; }
+        .school-sidebar i { width: 1rem; text-align: center; }
+        .school-content { width: min(100%, 1160px); min-width: 0; margin: 0 auto; padding: clamp(1.5rem, 4vw, 3.5rem); }
         .auth-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: stretch; gap: clamp(2rem, 6vw, 5rem); width: min(100%, 1040px); margin: 1rem auto; }
         .auth-copy { align-self: stretch; padding: clamp(1.8rem, 5vw, 3.5rem) 0; }
         .auth-copy h1 { max-width: 13ch; margin: .6rem 0 1rem; font-size: clamp(2.3rem, 4vw, 3.7rem); line-height: 1.08; }
@@ -196,6 +220,12 @@
             .school-actions form { margin-left: 0; }
         }
         @media (max-width: 760px) {
+            .portal-layout.with-sidebar { grid-template-columns: 1fr; gap: 1.2rem; }
+            .page-with-sidebar .portal-layout.with-sidebar { gap: 1.2rem; }
+            .school-sidebar { position: static; height: auto; min-height: 0; padding: .85rem; }
+            .school-sidebar nav ul { margin-top: .35rem; }
+            .school-sidebar nav ul { display: flex; flex-wrap: wrap; gap: .35rem; }
+            .school-content { padding: 1rem; }
             .auth-layout { grid-template-columns: 1fr; gap: 1rem; margin-top: 0; }
             .auth-copy { padding: 1rem 0 .5rem; }
             .auth-copy h1 { max-width: 18ch; font-size: clamp(2rem, 9vw, 2.8rem); }
@@ -210,7 +240,7 @@
     </style>
 </head>
 <body>
-    <header class="topbar">
+    <header class="topbar{% block topbar_class %}{% endblock %}">
         <div class="topbar-inner">
             <a class="brand" href="{% url 'web_home' %}">
                 <span class="brand-mark"><i class="fa-solid fa-school" aria-hidden="true"></i></span>
@@ -218,18 +248,23 @@
             </a>
             <nav aria-label="Navigation principale">
                 {% if request.user.is_authenticated %}
-                    <span class="user-chip">
-                        {% if request.user.profile_image %}
-                            <img class="user-avatar" src="{{ request.user.profile_image.url }}" alt="Photo de profil">
-                        {% else %}
-                            <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
-                        {% endif %}
-                        {{ request.user.username }}
-                    </span>
-                    <form method="post" action="{% url 'web_logout' %}">
-                        {% csrf_token %}
-                        <button type="submit"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Déconnexion</button>
-                    </form>
+                    <details class="user-menu">
+                        <summary class="user-chip">
+                            {% if request.user.profile_image %}
+                                <img class="user-avatar" src="{{ request.user.profile_image.url }}" alt="Photo de profil">
+                            {% else %}
+                                <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
+                            {% endif %}
+                            {{ request.user.username }}
+                            <i class="fa-solid fa-chevron-down user-menu-chevron" aria-hidden="true"></i>
+                        </summary>
+                        <div class="user-menu-panel">
+                            <form method="post" action="{% url 'web_logout' %}">
+                                {% csrf_token %}
+                                <button type="submit"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Déconnexion</button>
+                            </form>
+                        </div>
+                    </details>
                 {% else %}
                     <a class="nav-link" href="{% url 'web_login' %}"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>Connexion</a>
                     <a class="nav-link nav-link-primary" href="{% url 'web_register' %}"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>Inscription</a>
@@ -237,7 +272,7 @@
             </nav>
         </div>
     </header>
-    <main class="page">
+    <main class="page{% block page_class %}{% endblock %}">
         {% if messages %}
             <ul class="messages">
                 {% for message in messages %}

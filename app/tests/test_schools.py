@@ -81,6 +81,13 @@ class SchoolCrudTests(TestCase):
         self.client.force_login(self.admin)
         create_url = reverse("school_create")
         list_response = self.client.get(reverse("web_schools"))
+        self.assertContains(list_response, self.school.name)
+        self.assertContains(list_response, "Gestion des écoles")
+        self.assertNotContains(list_response, "school-form-dialog")
+        self.assertNotContains(list_response, "Modifier")
+        self.assertNotContains(list_response, "Document")
+
+        list_response = self.client.get(reverse("school_management"))
         self.assertContains(list_response, "school-form-dialog")
         self.assertContains(list_response, "school-confirm-dialog")
         self.assertContains(list_response, "data-school-form-link")
@@ -163,7 +170,11 @@ class SchoolCrudTests(TestCase):
 
         self.assertEqual(list_response.status_code, 200)
         self.assertContains(list_response, self.school.name)
+        self.assertNotContains(list_response, "Gestion des écoles")
+        self.assertNotContains(list_response, "Modifier")
         self.assertNotContains(list_response, "Ajouter une école")
+        management_response = self.client.get(reverse("school_management"))
+        self.assertEqual(management_response.status_code, 403)
         self.assertEqual(create_response.status_code, 403)
         self.assertFalse(School.objects.filter(name="Unauthorized").exists())
 

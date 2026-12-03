@@ -1,16 +1,39 @@
 {% extends "app/base.html" %}
 
-{% block title %}Les écoles | Portail des écoles{% endblock %}
+{% block title %}{% if management_mode %}Gestion des écoles{% else %}Les écoles{% endif %} | Portail des écoles{% endblock %}
+{% block page_class %}{% if can_manage_schools %} page-with-sidebar{% endif %}{% endblock %}
+{% block topbar_class %}{% if can_manage_schools %} topbar-with-sidebar{% endif %}{% endblock %}
 
 {% block content %}
-<section>
+<div class="portal-layout {% if can_manage_schools %}with-sidebar{% endif %}">
+    {% if can_manage_schools %}
+        <aside class="school-sidebar">
+            <p class="eyebrow">Administration</p>
+            <nav aria-label="Navigation d’administration">
+                <ul>
+                    <li>
+                        <a href="{% url 'school_management' %}" {% if management_mode %}aria-current="page"{% endif %}>
+                            <i class="fa-solid fa-school" aria-hidden="true"></i>Gestion des écoles
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+    {% endif %}
+    <section class="school-content">
     <div class="page-heading">
         <div>
-            <p class="eyebrow">Portail scolaire · {{ request.user.get_role_display }}</p>
-            <h1>Les écoles</h1>
-            <p class="muted">Bienvenue {{ request.user.name }}. Retrouvez ici les établissements et leurs informations pratiques.</p>
+            {% if management_mode %}
+                <p class="eyebrow">Administration</p>
+                <h1>Gestion des écoles</h1>
+                <p class="muted">Ajoutez, modifiez ou supprimez les établissements.</p>
+            {% else %}
+                <p class="eyebrow">Portail scolaire · {{ request.user.get_role_display }}</p>
+                <h1>Les écoles</h1>
+                <p class="muted">Bienvenue {{ request.user.name }}. Retrouvez ici les établissements et leurs informations pratiques.</p>
+            {% endif %}
         </div>
-        {% if can_manage_schools %}
+        {% if management_mode %}
             <a class="button" href="{% url 'school_create' %}" data-school-form-link><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter une école</a>
         {% endif %}
     </div>
@@ -42,10 +65,9 @@
                             {% endfor %}
                         </ul>
                     {% endif %}
-                    {% if can_manage_schools %}
+                    {% if management_mode %}
                         <footer class="school-actions">
                             <a class="action-link" href="{% url 'school_update' school.id %}" data-school-form-link><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
-                            <a class="action-link" href="{% url 'school_document_upload' school.id %}"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>Document</a>
                             <form method="post" action="{% url 'school_delete' school.id %}" data-school-delete data-school-name="{{ school.name }}">
                                 {% csrf_token %}
                                 <button type="submit" aria-label="Supprimer {{ school.name }}"><i class="fa-solid fa-trash" aria-hidden="true"></i><span>Supprimer</span></button>
@@ -62,7 +84,8 @@
         {% endfor %}
     </div>
 </section>
-{% if can_manage_schools %}
+</div>
+{% if management_mode %}
     <dialog class="school-dialog" id="school-form-dialog" aria-labelledby="school-dialog-title">
         <header class="school-dialog-header">
             <div>

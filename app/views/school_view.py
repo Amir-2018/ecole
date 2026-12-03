@@ -53,6 +53,16 @@ def schools_page(request):
     return render(request, "app/schools.html", {
         "schools": school_service.get_schools(),
         "can_manage_schools": request.user.role == "admin",
+        "management_mode": False,
+    })
+
+
+@admin_required
+def school_management_page(request):
+    return render(request, "app/schools.html", {
+        "schools": school_service.get_schools(),
+        "can_manage_schools": True,
+        "management_mode": True,
     })
 
 
