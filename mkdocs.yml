@@ -1,0 +1,12 @@
+site_name: Portail des écoles
+site_description: Documentation du projet Django de gestion des écoles
+docs_dir: docs
+site_dir: site
+theme:
+  name: readthedocs
+nav:
+  - Accueil: index.md
+  - Installation: installation.md
+  - Fonctionnalités: features.md
+  - Tests: testing.md
+  - Docker: deployment.md

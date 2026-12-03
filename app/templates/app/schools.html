@@ -14,10 +14,22 @@
         {% for school in schools %}
             <article class="school-card">
                 <h2>{{ school.name }}</h2>
+                <p>{{ school.address }}</p>
                 <p>{{ school.city }}</p>
-                <p>{{ school.level }}</p>
+                <p>Niveaux : {{ school.level }}</p>
+                <p>Effectif : {{ school.student_count }} élèves</p>
+                {% if school.documents.all %}
+                    <ul>
+                        {% for document in school.documents.all %}
+                            <li>
+                                <a href="{% url 'school_document_download' document.id %}">{{ document.title }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
                 {% if can_manage_schools %}
                     <p><a href="{% url 'school_update' school.id %}">Modifier</a></p>
+                    <p><a href="{% url 'school_document_upload' school.id %}">Ajouter un document</a></p>
                     <form method="post" action="{% url 'school_delete' school.id %}">
                         {% csrf_token %}
                         <button type="submit">Supprimer</button>

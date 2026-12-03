@@ -4,17 +4,19 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_POST
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
-from app.serializers import RegisterSerializer
-from app.forms import SchoolForm
-from app.models import School
+from app.serializers import RegisterSerializer, UserSerializer
+from app.forms import SchoolDocumentForm, SchoolForm
+from app.models import School, SchoolDocument
 from app.services.user_service import UserService
 
 
@@ -72,7 +74,7 @@ def register_page(request):
 @login_required(login_url="web_login")
 def schools_page(request):
     return render(request, "app/schools.html", {
-        "schools": School.objects.all(),
+        "schools": School.objects.prefetch_related("documents"),
         "can_manage_schools": request.user.role == "admin",
     })
 
@@ -119,6 +121,36 @@ def school_delete_page(request, school_id):
     return redirect("web_schools")
 
 
+@admin_required
+def school_document_upload_page(request, school_id):
+    school = get_object_or_404(School, pk=school_id)
+    form = SchoolDocumentForm(
+        request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
+    )
+    if request.method == "POST" and form.is_valid():
+        document = form.save(commit=False)
+        document.school = school
+        document.save()
+        messages.success(request, "Le document a été ajouté.")
+        return redirect("web_schools")
+
+    return render(request, "app/school_document_form.html", {
+        "form": form,
+        "school": school,
+    })
+
+
+@login_required(login_url="web_login")
+def school_document_download_page(request, document_id):
+    document = get_object_or_404(SchoolDocument, pk=document_id)
+    return FileResponse(
+        document.file.open("rb"),
+        as_attachment=True,
+        filename=document.file.name.rsplit("/", 1)[-1],
+    )
+
+
 @require_POST
 def logout_page(request):
     logout(request)
@@ -138,7 +170,7 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
 
         if serializer.is_valid():
-            user = UserService.register(serializer.validated_data)
+            user = serializer.save()
 
             return Response({
                 "message": "Compte créé avec succès",
@@ -162,10 +194,16 @@ class LoginView(APIView):
         return redirect("web_login")
 
     def post(self, request):
-        result = UserService.login(
-            request.data.get("username"),
-            request.data.get("password")
-        )
+        try:
+            result = UserService().login(
+                request.data.get("username"),
+                request.data.get("password")
+            )
+        except AuthenticationFailed as exc:
+            return Response(
+                {"detail": str(exc.detail)},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
 
         if not result:
             return Response(
@@ -173,7 +211,11 @@ class LoginView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
-        return Response(result, status=status.HTTP_200_OK)
+        return Response({
+            "refresh": result["refresh"],
+            "access": result["access"],
+            "user": UserSerializer(result["user"]).data,
+        }, status=status.HTTP_200_OK)
 
 
 # DECONNEXION
@@ -190,12 +232,12 @@ class LogoutView(APIView):
             )
 
         try:
-            UserService.logout(refresh_token)
+            UserService().logout(refresh_token)
             return Response(
                 {"message": "Déconnexion réussie"},
                 status=status.HTTP_200_OK
             )
-        except Exception:
+        except AuthenticationFailed:
             return Response(
                 {"message": "Token invalide"},
                 status=status.HTTP_400_BAD_REQUEST

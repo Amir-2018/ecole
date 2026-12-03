@@ -6,6 +6,8 @@ from app.views.user_view import (
     register_page,
     school_create_page,
     school_delete_page,
+    school_document_download_page,
+    school_document_upload_page,
     school_update_page,
     schools_page,
 )
@@ -19,6 +21,8 @@ urlpatterns = [
     path('schools/new/', school_create_page, name='school_create'),
     path('schools/<int:school_id>/edit/', school_update_page, name='school_update'),
     path('schools/<int:school_id>/delete/', school_delete_page, name='school_delete'),
+    path('schools/<int:school_id>/documents/upload/', school_document_upload_page, name='school_document_upload'),
+    path('school-documents/<int:document_id>/download/', school_document_download_page, name='school_document_download'),
     path('logout/', logout_page, name='web_logout'),
     path('api/', include('app.urls')),
 ]

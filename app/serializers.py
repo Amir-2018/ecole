@@ -1,4 +1,5 @@
 
+from django.contrib.auth.password_validation import validate_password as django_validate_password
 from rest_framework import serializers
 from app.models import User
 
@@ -10,16 +11,9 @@ class RegisterSerializer(serializers.ModelSerializer):
         min_length=8
     )
 
-    from rest_framework import serializers
-from app.models import User
-
-
-class RegisterSerializer(serializers.ModelSerializer):
-
-    password = serializers.CharField(
-        write_only=True,
-        min_length=8
-    )
+    def validate_password(self, value):
+        django_validate_password(value)
+        return value
 
     class Meta:
         model = User
@@ -34,13 +28,11 @@ class RegisterSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         password = validated_data.pop('password')
 
-        user = User.objects.create_user(
+        return User.objects.create_user(
             password=password,
             role='user',
             **validated_data
         )
-
-        return user
 
 
 class UserSerializer(serializers.ModelSerializer):
