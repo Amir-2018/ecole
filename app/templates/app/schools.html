@@ -11,7 +11,7 @@
             <p class="muted">Bienvenue {{ request.user.name }}. Retrouvez ici les établissements et leurs informations pratiques.</p>
         </div>
         {% if can_manage_schools %}
-            <a class="button" href="{% url 'school_create' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter une école</a>
+            <a class="button" href="{% url 'school_create' %}" data-school-form-link><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter une école</a>
         {% endif %}
     </div>
     <div class="school-grid">
@@ -44,9 +44,9 @@
                     {% endif %}
                     {% if can_manage_schools %}
                         <footer class="school-actions">
-                            <a class="action-link" href="{% url 'school_update' school.id %}"><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
+                            <a class="action-link" href="{% url 'school_update' school.id %}" data-school-form-link><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
                             <a class="action-link" href="{% url 'school_document_upload' school.id %}"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>Document</a>
-                            <form method="post" action="{% url 'school_delete' school.id %}">
+                            <form method="post" action="{% url 'school_delete' school.id %}" data-school-delete data-school-name="{{ school.name }}">
                                 {% csrf_token %}
                                 <button type="submit" aria-label="Supprimer {{ school.name }}"><i class="fa-solid fa-trash" aria-hidden="true"></i><span>Supprimer</span></button>
                             </form>
@@ -62,4 +62,172 @@
         {% endfor %}
     </div>
 </section>
+{% if can_manage_schools %}
+    <dialog class="school-dialog" id="school-form-dialog" aria-labelledby="school-dialog-title">
+        <header class="school-dialog-header">
+            <div>
+                <p class="eyebrow">Gestion des établissements</p>
+                <h2 id="school-dialog-title">École</h2>
+            </div>
+            <button class="dialog-close" type="button" aria-label="Fermer la fenêtre">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </header>
+        <div class="school-dialog-content" id="school-form-content" aria-live="polite"></div>
+    </dialog>
+    <dialog class="confirm-dialog" id="school-confirm-dialog" aria-labelledby="school-confirm-title" aria-describedby="school-confirm-message">
+        <p class="eyebrow">Confirmation requise</p>
+        <h2 id="school-confirm-title">Confirmer cette action</h2>
+        <p class="confirm-message" id="school-confirm-message"></p>
+        <div class="confirm-actions">
+            <button class="confirm-cancel" type="button">Annuler</button>
+            <button class="confirm-accept" type="button">Confirmer</button>
+        </div>
+    </dialog>
+    <script>
+        (() => {
+            const dialog = document.getElementById("school-form-dialog");
+            const content = document.getElementById("school-form-content");
+            const title = document.getElementById("school-dialog-title");
+            const closeButton = dialog.querySelector(".dialog-close");
+            const confirmDialog = document.getElementById("school-confirm-dialog");
+            const confirmTitle = document.getElementById("school-confirm-title");
+            const confirmMessage = document.getElementById("school-confirm-message");
+            const confirmButton = confirmDialog.querySelector(".confirm-accept");
+            const cancelButton = confirmDialog.querySelector(".confirm-cancel");
+            const requestHeaders = {"X-Requested-With": "XMLHttpRequest"};
+            let pendingConfirmation = null;
+
+            function requestConfirmation(titleText, message, buttonText, action, isDestructive) {
+                confirmTitle.textContent = titleText;
+                confirmMessage.textContent = message;
+                confirmButton.textContent = buttonText;
+                confirmButton.classList.toggle("confirm-danger", isDestructive);
+                pendingConfirmation = action;
+                confirmDialog.showModal();
+            }
+
+            function attachForm() {
+                const form = content.querySelector("[data-school-form]");
+                const titleSource = content.querySelector("[data-form-title]");
+                if (!form || !titleSource) {
+                    throw new Error("Le formulaire de l’école n’a pas été trouvé.");
+                }
+                title.textContent = titleSource.dataset.formTitle;
+                form.addEventListener("submit", submitForm);
+            }
+
+            async function loadForm(url) {
+                content.innerHTML = '<p class="muted" role="status">Chargement du formulaire…</p>';
+                title.textContent = "École";
+                dialog.showModal();
+                try {
+                    const response = await fetch(url, {headers: requestHeaders});
+                    if (!response.ok || response.redirected) {
+                        throw new Error("Le formulaire ne peut pas être chargé.");
+                    }
+                    content.innerHTML = await response.text();
+                    attachForm();
+                } catch (error) {
+                    content.innerHTML = '<p class="modal-form-error" role="alert">Impossible de charger le formulaire. Rechargez la page et réessayez.</p>';
+                    console.error(error);
+                }
+            }
+
+            async function submitForm(event) {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const schoolName = form.querySelector('[name="name"]').value;
+                if (form.dataset.schoolUpdate === "true") {
+                    requestConfirmation(
+                        "Confirmer la modification ?",
+                        "Enregistrer les modifications de « " + schoolName + " » ?",
+                        "Enregistrer",
+                        () => sendForm(form),
+                        false
+                    );
+                    return;
+                }
+                await sendForm(form);
+            }
+
+            async function sendForm(form) {
+                const submitButton = form.querySelector('button[type="submit"]');
+                if (submitButton) {
+                    submitButton.disabled = true;
+                }
+                try {
+                    const response = await fetch(form.action, {
+                        method: "POST",
+                        body: new FormData(form),
+                        headers: requestHeaders,
+                    });
+                    const contentType = response.headers.get("content-type") || "";
+                    if (response.ok && contentType.includes("application/json")) {
+                        dialog.close();
+                        window.location.reload();
+                        return;
+                    }
+                    if (response.status === 422) {
+                        content.innerHTML = await response.text();
+                        attachForm();
+                        return;
+                    }
+                    throw new Error("Le formulaire n’a pas pu être envoyé.");
+                } catch (error) {
+                    const errorMessage = form.querySelector("[data-form-error]");
+                    if (errorMessage) {
+                        errorMessage.hidden = false;
+                        errorMessage.textContent = "Impossible d’enregistrer l’école. Vérifiez votre connexion et réessayez.";
+                    }
+                    if (submitButton) {
+                        submitButton.disabled = false;
+                    }
+                    console.error(error);
+                }
+            }
+
+            document.querySelectorAll("[data-school-delete]").forEach((form) => {
+                form.addEventListener("submit", (event) => {
+                    event.preventDefault();
+                    requestConfirmation(
+                        "Supprimer cette école ?",
+                        "Voulez-vous supprimer « " + form.dataset.schoolName + " » ? Cette action est irréversible.",
+                        "Supprimer",
+                        () => form.submit(),
+                        true
+                    );
+                });
+            });
+
+            document.querySelectorAll("[data-school-form-link]").forEach((link) => {
+                link.addEventListener("click", (event) => {
+                    if (typeof dialog.showModal !== "function") {
+                        return;
+                    }
+                    event.preventDefault();
+                    loadForm(link.href);
+                });
+            });
+
+            closeButton.addEventListener("click", () => dialog.close());
+            cancelButton.addEventListener("click", () => {
+                pendingConfirmation = null;
+                confirmDialog.close();
+            });
+            confirmDialog.addEventListener("cancel", () => {
+                pendingConfirmation = null;
+            });
+            confirmButton.addEventListener("click", async () => {
+                if (!pendingConfirmation) {
+                    return;
+                }
+                const action = pendingConfirmation;
+                pendingConfirmation = null;
+                confirmDialog.close();
+                await action();
+            });
+        })();
+    </script>
+{% endif %}
 {% endblock %}

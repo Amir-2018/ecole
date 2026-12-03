@@ -11,32 +11,6 @@
     <a class="action-link" href="{% url 'web_schools' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Retour aux écoles</a>
 </div>
 <section class="form-panel">
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        {% for field in form %}
-            <div class="field">
-                <label for="{{ field.id_for_label }}">
-                    <i class="fa-solid {% if field.name == 'name' %}fa-school{% elif field.name == 'address' %}fa-location-dot{% elif field.name == 'city' %}fa-city{% elif field.name == 'level' %}fa-book-open{% elif field.name == 'student_count' %}fa-users{% else %}fa-camera{% endif %}" aria-hidden="true"></i>
-                    {{ field.label }}
-                </label>
-                {% if field.name == "image" and form.instance.image %}
-                    <img class="current-image" src="{{ form.instance.image.url }}" alt="Photo actuelle de {{ form.instance.name }}">
-                {% endif %}
-                {{ field }}
-                {% if field.name == "image" %}<p class="field-help">Facultatif · JPG, PNG ou WEBP · 5 Mo maximum</p>{% endif %}
-                {% if field.errors %}
-                    <ul class="error-list">
-                        {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
-                    </ul>
-                {% endif %}
-            </div>
-        {% endfor %}
-        {% if form.non_field_errors %}
-            <ul class="error-list">
-                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
-            </ul>
-        {% endif %}
-        <button type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>{{ submit_label }}</button>
-    </form>
+    {% include "app/partials/school_form_fields.html" %}
 </section>
 {% endblock %}

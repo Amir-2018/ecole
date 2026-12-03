@@ -77,6 +77,76 @@ class SchoolCrudTests(TestCase):
         self.assertRedirects(delete_response, reverse("web_schools"))
         self.assertFalse(School.objects.filter(pk=school.pk).exists())
 
+    def test_admin_can_create_and_edit_school_through_modal_requests(self):
+        self.client.force_login(self.admin)
+        create_url = reverse("school_create")
+        list_response = self.client.get(reverse("web_schools"))
+        self.assertContains(list_response, "school-form-dialog")
+        self.assertContains(list_response, "school-confirm-dialog")
+        self.assertContains(list_response, "data-school-form-link")
+        self.assertContains(list_response, "data-school-delete")
+
+        form_response = self.client.get(
+            create_url,
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(form_response.status_code, 200)
+        self.assertContains(form_response, 'data-form-title="Ajouter une école"')
+        self.assertContains(form_response, 'data-school-update="false"', html=False)
+        self.assertNotContains(form_response, "<html", html=False)
+
+        invalid_response = self.client.post(
+            create_url,
+            {},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(invalid_response.status_code, 422)
+        self.assertContains(
+            invalid_response,
+            "required",
+            status_code=422,
+            html=False,
+        )
+
+        create_response = self.client.post(
+            create_url,
+            {
+                "name": "École modale",
+                "address": "6 rue du Dialogue",
+                "city": "Tunis",
+                "level": "Primaire",
+                "student_count": 95,
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(create_response.status_code, 200)
+        self.assertEqual(create_response.json(), {"success": True})
+        school = School.objects.get(name="École modale")
+
+        update_url = reverse("school_update", args=[school.pk])
+        update_form = self.client.get(
+            update_url,
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertContains(update_form, 'data-form-title="Modifier une école"')
+        self.assertContains(update_form, 'data-school-update="true"', html=False)
+
+        update_response = self.client.post(
+            update_url,
+            {
+                "name": "École modale modifiée",
+                "address": "7 rue du Dialogue",
+                "city": "Sfax",
+                "level": "Collège",
+                "student_count": 180,
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(update_response.status_code, 200)
+        self.assertEqual(update_response.json(), {"success": True})
+        school.refresh_from_db()
+        self.assertEqual(school.name, "École modale modifiée")
+
     def test_regular_user_can_read_but_cannot_manage_schools(self):
         self.client.force_login(self.user)
         list_response = self.client.get(reverse("web_schools"))

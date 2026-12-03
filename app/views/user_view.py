@@ -1,14 +1,12 @@
-from functools import wraps
 from mimetypes import guess_type
 from os.path import isfile
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
+from django.core.exceptions import SuspiciousFileOperation
 from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.utils._os import safe_join
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_POST
@@ -19,20 +17,7 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from app.serializers import RegisterSerializer, UserSerializer
-from app.forms import SchoolDocumentForm, SchoolForm
-from app.models import School, SchoolDocument
 from app.services.user_service import UserService
-
-
-def admin_required(view_func):
-    @wraps(view_func)
-    @login_required(login_url="web_login")
-    def wrapped_view(request, *args, **kwargs):
-        if request.user.role != "admin":
-            raise PermissionDenied
-        return view_func(request, *args, **kwargs)
-
-    return wrapped_view
 
 
 def login_page(request):
@@ -75,93 +60,6 @@ def register_page(request):
         "errors": errors,
         "form_data": form_data,
     })
-
-
-@login_required(login_url="web_login")
-def schools_page(request):
-    return render(request, "app/schools.html", {
-        "schools": School.objects.prefetch_related("documents"),
-        "can_manage_schools": request.user.role == "admin",
-    })
-
-
-@admin_required
-@require_http_methods(["GET", "POST"])
-def school_create_page(request):
-    form = SchoolForm(
-        request.POST if request.method == "POST" else None,
-        request.FILES if request.method == "POST" else None,
-    )
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "L'école a été ajoutée.")
-        return redirect("web_schools")
-
-    return render(request, "app/school_form.html", {
-        "form": form,
-        "page_title": "Ajouter une école",
-        "submit_label": "Ajouter l'école",
-    })
-
-
-@admin_required
-@require_http_methods(["GET", "POST"])
-def school_update_page(request, school_id):
-    school = get_object_or_404(School, pk=school_id)
-    form = SchoolForm(
-        request.POST if request.method == "POST" else None,
-        request.FILES if request.method == "POST" else None,
-        instance=school,
-    )
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "L'école a été modifiée.")
-        return redirect("web_schools")
-
-    return render(request, "app/school_form.html", {
-        "form": form,
-        "page_title": "Modifier une école",
-        "submit_label": "Enregistrer les modifications",
-    })
-
-
-@admin_required
-@require_POST
-def school_delete_page(request, school_id):
-    school = get_object_or_404(School, pk=school_id)
-    school.delete()
-    messages.success(request, "L'école a été supprimée.")
-    return redirect("web_schools")
-
-
-@admin_required
-def school_document_upload_page(request, school_id):
-    school = get_object_or_404(School, pk=school_id)
-    form = SchoolDocumentForm(
-        request.POST if request.method == "POST" else None,
-        request.FILES if request.method == "POST" else None,
-    )
-    if request.method == "POST" and form.is_valid():
-        document = form.save(commit=False)
-        document.school = school
-        document.save()
-        messages.success(request, "Le document a été ajouté.")
-        return redirect("web_schools")
-
-    return render(request, "app/school_document_form.html", {
-        "form": form,
-        "school": school,
-    })
-
-
-@login_required(login_url="web_login")
-def school_document_download_page(request, document_id):
-    document = get_object_or_404(SchoolDocument, pk=document_id)
-    return FileResponse(
-        document.file.open("rb"),
-        as_attachment=True,
-        filename=document.file.name.rsplit("/", 1)[-1],
-    )
 
 
 @require_http_methods(["GET"])

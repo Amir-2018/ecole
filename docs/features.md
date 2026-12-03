@@ -18,6 +18,10 @@ La page d'inscription et l'API acceptent une photo de profil JPG, PNG ou WEBP de
 
 Une école comprend un nom, une adresse, une ville, les niveaux scolaires, le nombre d'élèves et une photo facultative (JPG, PNG ou WEBP, 5 Mo maximum). Les utilisateurs authentifiés peuvent consulter `/schools/`; le rôle `admin` donne accès aux pages d'ajout, de modification et de suppression. Les suppressions utilisent une requête POST protégée par CSRF.
 
+### Organisation du CRUD
+
+Le CRUD suit les couches de l'application : `app/models/school.py` définit les modèles, `app/interfaces/school_interface.py` le contrat d'accès, `app/services/school_service.py` les opérations de données, `app/views/school_view.py` les vues et permissions, et `app/routes/school_routes.py` les URL. Les formulaires restent dans `app/forms.py` et les pages dans `app/templates/app/`.
+
 ## Documents
 
 Un administrateur peut ajouter un PDF, PNG ou JPG à une école. La taille maximale est de 10 Mo. Les téléchargements passent par une vue authentifiée; les documents sont stockés sous `MEDIA_ROOT` et leurs métadonnées en base.

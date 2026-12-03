@@ -53,6 +53,10 @@
     <li class="toctree-l2"><a class="reference internal" href="#authentification">Authentification</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#ecoles">Écoles</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#organisation-du-crud">Organisation du CRUD</a>
+    </li>
+        </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#documents">Documents</a>
     </li>
@@ -128,6 +132,8 @@
 La page d'inscription et l'API acceptent une photo de profil JPG, PNG ou WEBP de 5 Mo maximum. Pour envoyer une photo à l'API, utilisez <code>multipart/form-data</code>; l'inscription JSON sans photo reste disponible. Les images téléversées sont servies par une route limitée aux dossiers d'images; les documents d'école restent accessibles uniquement via leur route de téléchargement authentifiée.</p>
 <h2 id="ecoles">Écoles</h2>
 <p>Une école comprend un nom, une adresse, une ville, les niveaux scolaires, le nombre d'élèves et une photo facultative (JPG, PNG ou WEBP, 5 Mo maximum). Les utilisateurs authentifiés peuvent consulter <code>/schools/</code>; le rôle <code>admin</code> donne accès aux pages d'ajout, de modification et de suppression. Les suppressions utilisent une requête POST protégée par CSRF.</p>
+<h3 id="organisation-du-crud">Organisation du CRUD</h3>
+<p>Le CRUD suit les couches de l'application : <code>app/models/school.py</code> définit les modèles, <code>app/interfaces/school_interface.py</code> le contrat d'accès, <code>app/services/school_service.py</code> les opérations de données, <code>app/views/school_view.py</code> les vues et permissions, et <code>app/routes/school_routes.py</code> les URL. Les formulaires restent dans <code>app/forms.py</code> et les pages dans <code>app/templates/app/</code>.</p>
 <h2 id="documents">Documents</h2>
 <p>Un administrateur peut ajouter un PDF, PNG ou JPG à une école. La taille maximale est de 10 Mo. Les téléchargements passent par une vue authentifiée; les documents sont stockés sous <code>MEDIA_ROOT</code> et leurs métadonnées en base.</p>
               
