@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import include, path
 from app.views.user_view import (
     login_page,
     logout_page,
@@ -10,6 +10,7 @@ from app.views.user_view import (
     school_document_upload_page,
     school_update_page,
     schools_page,
+    uploaded_image_page,
 )
 
 urlpatterns = [
@@ -23,6 +24,7 @@ urlpatterns = [
     path('schools/<int:school_id>/delete/', school_delete_page, name='school_delete'),
     path('schools/<int:school_id>/documents/upload/', school_document_upload_page, name='school_document_upload'),
     path('school-documents/<int:document_id>/download/', school_document_download_page, name='school_document_download'),
+    path('media/<path:image_path>', uploaded_image_page, name='uploaded_image'),
     path('logout/', logout_page, name='web_logout'),
     path('api/', include('app.urls')),
 ]

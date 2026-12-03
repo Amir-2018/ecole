@@ -3,40 +3,60 @@
 {% block title %}Inscription | Portail des écoles{% endblock %}
 
 {% block content %}
-<section class="auth-card">
-    <h1>Créer un compte</h1>
-    <p class="muted">Inscrivez-vous pour accéder au portail des écoles.</p>
-    <form method="post">
-        {% csrf_token %}
-        <div class="field">
-            <label for="username">Nom d'utilisateur</label>
-            <input id="username" name="username" type="text" autocomplete="username" value="{{ form_data.username|default:'' }}" required>
-            {% if errors.username %}<ul class="error-list">{% for error in errors.username %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-        </div>
-        <div class="field">
-            <label for="name">Prénom</label>
-            <input id="name" name="name" type="text" autocomplete="given-name" value="{{ form_data.name|default:'' }}" required>
-            {% if errors.name %}<ul class="error-list">{% for error in errors.name %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-        </div>
-        <div class="field">
-            <label for="lastname">Nom</label>
-            <input id="lastname" name="lastname" type="text" autocomplete="family-name" value="{{ form_data.lastname|default:'' }}" required>
-            {% if errors.lastname %}<ul class="error-list">{% for error in errors.lastname %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-        </div>
-        <div class="field">
-            <label for="email">Adresse e-mail</label>
-            <input id="email" name="email" type="email" autocomplete="email" value="{{ form_data.email|default:'' }}" required>
-            {% if errors.email %}<ul class="error-list">{% for error in errors.email %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-        </div>
-        <div class="field">
-            <label for="password">Mot de passe</label>
-            <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
-            <p class="muted">8 caractères minimum.</p>
-            {% if errors.password %}<ul class="error-list">{% for error in errors.password %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-        </div>
-        {% if errors.non_field_errors %}<ul class="error-list">{% for error in errors.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-        <button type="submit">Créer mon compte</button>
-    </form>
-    <p class="muted">Vous avez déjà un compte ? <a href="{% url 'web_login' %}">Se connecter</a></p>
-</section>
+<div class="auth-layout">
+    <aside class="auth-copy">
+        <p class="eyebrow">Le réseau scolaire, simplement</p>
+        <h1>Un espace pour rester proche de ses écoles.</h1>
+        <p>Créez votre compte pour consulter les établissements et leurs informations pratiques.</p>
+        <ul class="auth-benefits">
+            <li><i class="fa-solid fa-school" aria-hidden="true"></i>Les établissements réunis au même endroit</li>
+            <li><i class="fa-solid fa-user-lock" aria-hidden="true"></i>Un accès adapté à votre profil</li>
+        </ul>
+    </aside>
+    <section class="auth-form">
+        <p class="eyebrow">Inscription</p>
+        <h2>Créer un compte</h2>
+        <p class="muted">Les champs marqués d’un astérisque sont obligatoires.</p>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-columns">
+                <div class="field">
+                    <label for="username"><i class="fa-solid fa-user" aria-hidden="true"></i>Nom d'utilisateur *</label>
+                    <input id="username" name="username" type="text" autocomplete="username" value="{{ form_data.username|default:'' }}" required>
+                    {% if errors.username %}<ul class="error-list">{% for error in errors.username %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="email"><i class="fa-solid fa-envelope" aria-hidden="true"></i>Adresse e-mail *</label>
+                    <input id="email" name="email" type="email" autocomplete="email" value="{{ form_data.email|default:'' }}" required>
+                    {% if errors.email %}<ul class="error-list">{% for error in errors.email %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="name"><i class="fa-solid fa-id-card" aria-hidden="true"></i>Prénom *</label>
+                    <input id="name" name="name" type="text" autocomplete="given-name" value="{{ form_data.name|default:'' }}" required>
+                    {% if errors.name %}<ul class="error-list">{% for error in errors.name %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="lastname"><i class="fa-solid fa-id-card" aria-hidden="true"></i>Nom *</label>
+                    <input id="lastname" name="lastname" type="text" autocomplete="family-name" value="{{ form_data.lastname|default:'' }}" required>
+                    {% if errors.lastname %}<ul class="error-list">{% for error in errors.lastname %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            </div>
+            <div class="field">
+                <label for="profile_image"><i class="fa-solid fa-camera" aria-hidden="true"></i>Photo de profil</label>
+                <input id="profile_image" name="profile_image" type="file" accept="image/jpeg,image/png,image/webp">
+                <p class="field-help">Facultatif · JPG, PNG ou WEBP · 5 Mo maximum</p>
+                {% if errors.profile_image %}<ul class="error-list">{% for error in errors.profile_image %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            <div class="field">
+                <label for="password"><i class="fa-solid fa-lock" aria-hidden="true"></i>Mot de passe *</label>
+                <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+                <p class="field-help">8 caractères minimum.</p>
+                {% if errors.password %}<ul class="error-list">{% for error in errors.password %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            {% if errors.non_field_errors %}<ul class="error-list">{% for error in errors.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+            <button type="submit"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>Créer mon compte</button>
+        </form>
+        <p class="form-footnote">Vous avez déjà un compte ? <a href="{% url 'web_login' %}">Se connecter</a></p>
+    </section>
+</div>
 {% endblock %}

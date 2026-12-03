@@ -1,11 +1,15 @@
 from functools import wraps
+from mimetypes import guess_type
+from os.path import isfile
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
-from django.http import FileResponse
+from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils._os import safe_join
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_POST
 from rest_framework.exceptions import AuthenticationFailed
@@ -58,7 +62,9 @@ def register_page(request):
     form_data = {}
     if request.method == "POST":
         form_data = request.POST
-        serializer = RegisterSerializer(data=request.POST)
+        registration_data = request.POST.copy()
+        registration_data.update(request.FILES)
+        serializer = RegisterSerializer(data=registration_data)
         if serializer.is_valid():
             serializer.save()
             messages.success(request, "Votre compte a été créé. Vous pouvez vous connecter.")
@@ -82,7 +88,10 @@ def schools_page(request):
 @admin_required
 @require_http_methods(["GET", "POST"])
 def school_create_page(request):
-    form = SchoolForm(request.POST if request.method == "POST" else None)
+    form = SchoolForm(
+        request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
+    )
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "L'école a été ajoutée.")
@@ -99,7 +108,11 @@ def school_create_page(request):
 @require_http_methods(["GET", "POST"])
 def school_update_page(request, school_id):
     school = get_object_or_404(School, pk=school_id)
-    form = SchoolForm(request.POST if request.method == "POST" else None, instance=school)
+    form = SchoolForm(
+        request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
+        instance=school,
+    )
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "L'école a été modifiée.")
@@ -151,6 +164,28 @@ def school_document_download_page(request, document_id):
     )
 
 
+@require_http_methods(["GET"])
+def uploaded_image_page(request, image_path):
+    allowed_directories = ("profile_images/", "school_images/")
+    allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
+    extension = "." + image_path.rsplit(".", 1)[-1].lower() if "." in image_path else ""
+    if not image_path.startswith(allowed_directories) or extension not in allowed_extensions:
+        raise Http404
+
+    try:
+        file_path = safe_join(str(settings.MEDIA_ROOT), image_path)
+    except SuspiciousFileOperation as exc:
+        raise Http404 from exc
+
+    if not isfile(file_path):
+        raise Http404
+
+    return FileResponse(
+        open(file_path, "rb"),
+        content_type=guess_type(file_path)[0] or "application/octet-stream",
+    )
+
+
 @require_POST
 def logout_page(request):
     logout(request)
@@ -174,12 +209,7 @@ class RegisterView(APIView):
 
             return Response({
                 "message": "Compte créé avec succès",
-                "user": {
-                    "id": user.id,
-                    "username": user.username,
-                    "email": user.email,
-                    "role": user.role
-                }
+                "user": UserSerializer(user, context={"request": request}).data,
             }, status=status.HTTP_201_CREATED)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -214,7 +244,10 @@ class LoginView(APIView):
         return Response({
             "refresh": result["refresh"],
             "access": result["access"],
-            "user": UserSerializer(result["user"]).data,
+            "user": UserSerializer(
+                result["user"],
+                context={"request": request},
+            ).data,
         }, status=status.HTTP_200_OK)
 
 
@@ -252,5 +285,9 @@ class ProfileView(APIView):
         return Response({
             "message": f"Hello {request.user.role}",
             "username": request.user.username,
-            "email": request.user.email
+            "email": request.user.email,
+            "profile_image": UserSerializer(
+                request.user,
+                context={"request": request},
+            ).data["profile_image"],
         })

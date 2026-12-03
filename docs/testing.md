@@ -6,7 +6,7 @@ Les tests utilisent le runner intégré à Django et une base SQLite de test :
 python manage.py test app.tests
 ```
 
-Ils couvrent l'inscription, le hachage des mots de passe, la connexion JWT et la déconnexion, les permissions et opérations CRUD des écoles, ainsi que l'upload et le téléchargement des documents.
+Ils couvrent l'inscription, le hachage des mots de passe, la connexion JWT et la déconnexion, l'upload et la lecture des photos de profil et d'école, les permissions et opérations CRUD des écoles, ainsi que l'upload et le téléchargement authentifié des documents.
 
 Vérifications complémentaires :
 

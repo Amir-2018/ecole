@@ -58,6 +58,8 @@
               <ul class="current">
                 <li class="toctree-l1 current"><a class="reference internal current" href="#">Docker</a>
     <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#lancement-local-sans-docker">Lancement local sans Docker</a>
+    </li>
     </ul>
                 </li>
               </ul>
@@ -96,6 +98,12 @@
 <p>Créez un superviseur initial dans un autre terminal :</p>
 <pre><code class="language-sh">docker compose exec web python manage.py createsuperuser
 </code></pre>
+<h2 id="lancement-local-sans-docker">Lancement local sans Docker</h2>
+<p>En développement, SQLite est utilisé par défaut. Appliquez les migrations avant d'ouvrir l'application ou d'essayer de vous connecter :</p>
+<pre><code class="language-powershell">python manage.py migrate
+python manage.py runserver
+</code></pre>
+<p>Si Django affiche des migrations non appliquées ou une erreur <code>no such table: app_user</code>, arrêtez le serveur, exécutez <code>python manage.py migrate</code>, puis relancez-le.</p>
 <p>Pour générer le site MkDocs localement :</p>
 <pre><code class="language-sh">mkdocs build --strict
 </code></pre>

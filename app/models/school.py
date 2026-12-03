@@ -3,6 +3,8 @@ from django.db import models
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
+from app.validators import validate_image_size
+
 
 class School(models.Model):
     name = models.CharField(max_length=150)
@@ -10,6 +12,14 @@ class School(models.Model):
     city = models.CharField(max_length=100)
     level = models.CharField(max_length=100)
     student_count = models.PositiveIntegerField(default=0)
+    image = models.ImageField(
+        upload_to="school_images/%Y/%m/",
+        blank=True,
+        validators=[
+            FileExtensionValidator(["jpg", "jpeg", "png", "webp"]),
+            validate_image_size,
+        ],
+    )
 
     class Meta:
         ordering = ["name"]
@@ -46,3 +56,9 @@ class SchoolDocument(models.Model):
 def delete_school_document_file(sender, instance, **kwargs):
     if instance.file:
         instance.file.delete(save=False)
+
+
+@receiver(post_delete, sender=School)
+def delete_school_image_file(sender, instance, **kwargs):
+    if instance.image:
+        instance.image.delete(save=False)

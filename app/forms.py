@@ -7,13 +7,19 @@ from app.models import School, SchoolDocument
 class SchoolForm(forms.ModelForm):
     class Meta:
         model = School
-        fields = ["name", "address", "city", "level", "student_count"]
+        fields = ["name", "address", "city", "level", "student_count", "image"]
         labels = {
             "name": "Nom de l'école",
             "address": "Adresse",
             "city": "Ville",
             "level": "Niveau scolaire",
             "student_count": "Nombre d'élèves",
+            "image": "Photo de l'école (JPG, PNG ou WEBP, 5 Mo maximum)",
+        }
+        widgets = {
+            "image": forms.ClearableFileInput(
+                attrs={"accept": "image/jpeg,image/png,image/webp"}
+            ),
         }
 
 

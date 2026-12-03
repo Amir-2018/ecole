@@ -22,7 +22,8 @@ class RegisterSerializer(serializers.ModelSerializer):
             "name",
             "lastname",
             "email",
-            "password"
+            "password",
+            "profile_image",
         ]
 
     def create(self, validated_data):
@@ -45,5 +46,6 @@ class UserSerializer(serializers.ModelSerializer):
             'name',
             'lastname',
             'email',
-            'role'
+            'role',
+            'profile_image',
         ]

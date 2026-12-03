@@ -1,9 +1,11 @@
+from io import BytesIO
 import tempfile
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from app.models import School, SchoolDocument
 
@@ -94,6 +96,42 @@ class SchoolCrudTests(TestCase):
         self.assertNotContains(list_response, "Ajouter une école")
         self.assertEqual(create_response.status_code, 403)
         self.assertFalse(School.objects.filter(name="Unauthorized").exists())
+
+    def test_admin_can_create_school_with_image(self):
+        self.client.force_login(self.admin)
+        image_buffer = BytesIO()
+        Image.new("RGB", (2, 2), color="green").save(image_buffer, format="PNG")
+        image = SimpleUploadedFile(
+            "school.png",
+            image_buffer.getvalue(),
+            content_type="image/png",
+        )
+
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(
+                    reverse("school_create"),
+                    {
+                        "name": "École illustrée",
+                        "address": "4 rue des Images",
+                        "city": "Tunis",
+                        "level": "Primaire",
+                        "student_count": 140,
+                        "image": image,
+                    },
+                )
+
+                self.assertRedirects(response, reverse("web_schools"))
+                school = School.objects.get(name="École illustrée")
+                self.assertTrue(school.image.storage.exists(school.image.name))
+                image_response = self.client.get(school.image.url)
+                self.assertEqual(image_response.status_code, 200)
+                self.assertEqual(image_response["Content-Type"], "image/png")
+                image_response.close()
+                self.assertEqual(
+                    self.client.get("/media/school_documents/private.pdf").status_code,
+                    404,
+                )
 
 
 class SchoolDocumentTests(TestCase):

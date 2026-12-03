@@ -4,40 +4,61 @@
 
 {% block content %}
 <section>
-    <span class="role">{{ request.user.get_role_display }}</span>
-    <h1 style="margin-top: 1rem;">Liste des écoles</h1>
-    <p class="muted">Bienvenue {{ request.user.name }}. Voici les écoles disponibles.</p>
-    {% if can_manage_schools %}
-        <p><a class="button" href="{% url 'school_create' %}">Ajouter une école</a></p>
-    {% endif %}
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Portail scolaire · {{ request.user.get_role_display }}</p>
+            <h1>Les écoles</h1>
+            <p class="muted">Bienvenue {{ request.user.name }}. Retrouvez ici les établissements et leurs informations pratiques.</p>
+        </div>
+        {% if can_manage_schools %}
+            <a class="button" href="{% url 'school_create' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter une école</a>
+        {% endif %}
+    </div>
     <div class="school-grid">
         {% for school in schools %}
             <article class="school-card">
-                <h2>{{ school.name }}</h2>
-                <p>{{ school.address }}</p>
-                <p>{{ school.city }}</p>
-                <p>Niveaux : {{ school.level }}</p>
-                <p>Effectif : {{ school.student_count }} élèves</p>
-                {% if school.documents.all %}
-                    <ul>
-                        {% for document in school.documents.all %}
-                            <li>
-                                <a href="{% url 'school_document_download' document.id %}">{{ document.title }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
+                {% if school.image %}
+                    <img class="school-photo" src="{{ school.image.url }}" alt="Photo de {{ school.name }}" loading="lazy">
+                {% else %}
+                    <div class="school-photo-placeholder" aria-hidden="true"><i class="fa-solid fa-school"></i></div>
                 {% endif %}
-                {% if can_manage_schools %}
-                    <p><a href="{% url 'school_update' school.id %}">Modifier</a></p>
-                    <p><a href="{% url 'school_document_upload' school.id %}">Ajouter un document</a></p>
-                    <form method="post" action="{% url 'school_delete' school.id %}">
-                        {% csrf_token %}
-                        <button type="submit">Supprimer</button>
-                    </form>
-                {% endif %}
+                <div class="school-card-body">
+                    <header class="school-card-heading">
+                        <div>
+                            <p class="school-level">{{ school.level }}</p>
+                            <h2>{{ school.name }}</h2>
+                        </div>
+                    </header>
+                    <div class="school-meta">
+                        <p><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>{{ school.address }}, {{ school.city }}</span></p>
+                        <p><i class="fa-solid fa-users" aria-hidden="true"></i><span>{{ school.student_count }} élèves</span></p>
+                    </div>
+                    {% if school.documents.all %}
+                        <ul class="document-list">
+                            {% for document in school.documents.all %}
+                                <li>
+                                    <a href="{% url 'school_document_download' document.id %}"><i class="fa-solid fa-file-lines" aria-hidden="true"></i>{{ document.title }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if can_manage_schools %}
+                        <footer class="school-actions">
+                            <a class="action-link" href="{% url 'school_update' school.id %}"><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
+                            <a class="action-link" href="{% url 'school_document_upload' school.id %}"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>Document</a>
+                            <form method="post" action="{% url 'school_delete' school.id %}">
+                                {% csrf_token %}
+                                <button type="submit" aria-label="Supprimer {{ school.name }}"><i class="fa-solid fa-trash" aria-hidden="true"></i><span>Supprimer</span></button>
+                            </form>
+                        </footer>
+                    {% endif %}
+                </div>
             </article>
         {% empty %}
-            <p class="muted">Aucune école n'est enregistrée pour le moment.</p>
+            <div class="empty-state">
+                <i class="fa-solid fa-school" aria-hidden="true"></i>
+                <p>Aucune école n'est enregistrée pour le moment.</p>
+            </div>
         {% endfor %}
     </div>
 </section>

@@ -4,100 +4,227 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Portail des écoles{% endblock %}</title>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <style>
         :root {
             color-scheme: light;
             font-family: Inter, "Segoe UI", Arial, sans-serif;
-            color: #172033;
-            background: #f3f6fb;
+            color: #111C1A;
+            background: #F6F6F1;
+            --accent: #B8D522;
+            --ink: #111C1A;
+            --canvas: #F6F6F1;
+            --surface: #FEFEFE;
+            --muted: #64716C;
+            --line: #E3E7DC;
+            --shadow: 0 18px 48px rgb(17 28 26 / 8%);
         }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; }
-        a { color: #3156c8; text-decoration: none; }
-        a:hover { text-decoration: underline; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            background: var(--canvas);
+        }
+        a { color: var(--ink); text-decoration: none; }
+        a:hover { color: #3F5110; }
         .topbar {
+            padding: .8rem clamp(1rem, 5vw, 4rem);
+            background: var(--surface);
+            border-bottom: 1px solid var(--line);
+        }
+        .topbar-inner {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 1rem;
-            padding: 1rem clamp(1.25rem, 5vw, 4rem);
-            background: #fff;
-            border-bottom: 1px solid #e6eaf1;
+            width: min(100%, 1160px);
+            margin: 0 auto;
         }
-        .brand { color: #172033; font-size: 1.15rem; font-weight: 750; }
-        .topbar nav { display: flex; align-items: center; gap: 1rem; }
-        .page { width: min(100% - 2rem, 1040px); margin: 3rem auto; }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: .75rem;
+            color: var(--ink);
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -.025em;
+        }
+        .brand-mark, .auth-mark, .school-mark {
+            display: grid;
+            flex: 0 0 auto;
+            place-items: center;
+            color: var(--ink);
+            background: var(--accent);
+        }
+        .brand-mark { width: 38px; height: 38px; border-radius: 6px; font-size: 1rem; }
+        .topbar nav { display: flex; align-items: center; gap: .8rem; }
+        .nav-link, .user-chip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+            padding: .55rem .7rem;
+            border-radius: 4px;
+            font-size: .92rem;
+            font-weight: 700;
+        }
+        .nav-link:hover { background: var(--canvas); text-decoration: none; }
+        .nav-link-primary { background: var(--accent); }
+        .nav-link-primary:hover { background: #A8C51D; }
+        .user-chip { background: transparent; }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+        .topbar form { margin: 0; }
+        .page { width: min(100% - 2rem, 1160px); margin: clamp(2rem, 5vw, 4rem) auto; }
         .auth-card {
-            width: min(100%, 460px);
-            margin: 3rem auto;
-            padding: 2rem;
-            background: #fff;
-            border: 1px solid #e6eaf1;
-            border-radius: 18px;
-            box-shadow: 0 16px 40px rgb(23 32 51 / 7%);
+            width: min(100%, 500px);
+            margin: 1.5rem auto;
+            padding: clamp(1.5rem, 5vw, 2.5rem);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 5px;
+            box-shadow: none;
         }
-        h1 { margin: 0 0 .5rem; font-size: clamp(1.7rem, 4vw, 2.25rem); }
-        .muted { color: #697386; line-height: 1.6; }
-        .field { margin: 1.1rem 0; }
-        label { display: block; margin-bottom: .45rem; font-weight: 650; }
-        input {
+        .auth-mark { width: 46px; height: 46px; margin-bottom: 1.2rem; border-radius: 5px; font-size: 1.15rem; }
+        h1 { margin: 0 0 .55rem; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2rem, 5vw, 3rem); font-weight: 500; letter-spacing: -.035em; }
+        h2 { color: var(--ink); }
+        .muted { color: var(--muted); line-height: 1.65; }
+        .field { min-width: 0; margin: 1.1rem 0; }
+        label { display: block; margin-bottom: .45rem; font-size: .93rem; font-weight: 700; }
+        label i { width: 1.15rem; margin-right: .25rem; color: var(--muted); }
+        input, select, textarea {
             width: 100%;
-            padding: .8rem .9rem;
-            border: 1px solid #d7ddea;
-            border-radius: 9px;
+            padding: .85rem .95rem;
+            color: var(--ink);
+            background: var(--surface);
+            border: 1px solid #D6DCD0;
+            border-radius: 4px;
             font: inherit;
         }
-        input:focus { outline: 3px solid rgb(49 86 200 / 17%); border-color: #3156c8; }
+        input:focus, select:focus, textarea:focus { outline: 3px solid rgb(184 213 34 / 28%); border-color: #8EA719; }
+        input[type="file"] { padding: .65rem; background: #FAFAF6; font-size: .9rem; }
+        input[type="checkbox"] { width: auto; }
         button, .button {
-            display: inline-block;
-            padding: .78rem 1rem;
-            color: #fff;
-            background: #3156c8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .55rem;
+            padding: .75rem 1rem;
+            color: var(--ink);
+            background: var(--accent);
             border: 0;
-            border-radius: 9px;
+            border-radius: 4px;
             font: inherit;
-            font-weight: 650;
+            font-weight: 750;
             cursor: pointer;
+            transition: background .15s ease;
         }
-        button:hover, .button:hover { background: #2445aa; text-decoration: none; }
-        .auth-card button { width: 100%; margin-top: .5rem; }
-        .messages { padding: 0; list-style: none; }
-        .message { margin: 1rem 0; padding: .8rem 1rem; border-radius: 9px; background: #eaf0ff; }
-        .message.error { color: #8d2430; background: #fff0f0; }
-        .error-list { margin: .4rem 0 0; padding-left: 1.2rem; color: #a12632; font-size: .9rem; }
-        .school-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 2rem; }
-        .school-card { padding: 1.4rem; background: #fff; border: 1px solid #e6eaf1; border-radius: 14px; }
-        .school-card h2 { margin: 0 0 .65rem; font-size: 1.15rem; }
-        .school-card p { margin: .35rem 0; color: #697386; }
-        .role { padding: .3rem .6rem; color: #2445aa; background: #eaf0ff; border-radius: 999px; font-size: .85rem; }
+        button:hover, .button:hover { background: #A8C51D; text-decoration: none; }
+        .auth-card button[type="submit"] { width: 100%; margin-top: .5rem; }
+        .messages { display: grid; gap: .65rem; padding: 0; list-style: none; }
+        .message { display: flex; gap: .65rem; margin: 0; padding: .85rem 1rem; color: var(--ink); background: #EAF0D1; border-left: 3px solid #8EA719; }
+        .message.error { color: #8C332C; background: #FFF0ED; border-left-color: #B44A3F; }
+        .error-list { margin: .45rem 0 0; padding-left: 1.2rem; color: #9B3028; font-size: .9rem; }
+        .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; margin-bottom: 2rem; }
+        .eyebrow { margin: 0 0 .55rem; color: #65720E; font-size: .76rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+        .role { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); font-size: .88rem; font-weight: 700; }
+        .school-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1.4rem; }
+        .school-card { display: flex; min-height: 0; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; }
+        .school-photo, .school-photo-placeholder { display: block; width: 100%; height: 190px; object-fit: cover; }
+        .school-photo-placeholder { display: grid; place-items: center; color: #586714; background: #E8EBD9; font-size: 2.5rem; }
+        .school-card-body { display: flex; flex: 1; flex-direction: column; padding: 1.2rem 1.25rem 1rem; }
+        .school-card-heading { display: flex; align-items: flex-start; gap: .9rem; }
+        .school-mark { display: none; }
+        .school-card h2 { margin: .1rem 0 .35rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.45rem; font-weight: 500; line-height: 1.25; }
+        .school-level { margin: 0; color: var(--muted); font-size: .88rem; }
+        .school-meta { display: grid; gap: .55rem; margin: 1rem 0; }
+        .school-meta p { display: flex; gap: .65rem; align-items: flex-start; margin: 0; color: var(--muted); line-height: 1.45; }
+        .school-meta i { width: 1rem; padding-top: .15rem; color: #65720E; text-align: center; }
+        .document-list { margin: auto 0 1rem; padding: .85rem 0 0; border-top: 1px solid var(--line); list-style: none; }
+        .document-list a { display: inline-flex; align-items: center; gap: .5rem; color: #53680D; font-weight: 700; }
+        .school-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: auto; padding-top: .8rem; border-top: 1px solid var(--line); }
+        .school-actions form { margin-left: auto; }
+        .action-link { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .55rem; color: var(--ink); border-radius: 3px; font-size: .88rem; font-weight: 700; }
+        .action-link:hover { background: var(--canvas); text-decoration: none; }
+        .school-actions button { padding: .5rem .6rem; color: #88352F; background: #FFF0ED; font-size: .88rem; }
+        .empty-state { grid-column: 1 / -1; padding: 2.5rem 1.5rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); text-align: center; }
+        .empty-state i { display: block; margin-bottom: .8rem; color: #65720E; font-size: 1.8rem; }
+        .auth-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: stretch; gap: clamp(2rem, 6vw, 5rem); width: min(100%, 1040px); margin: 1rem auto; }
+        .auth-copy { align-self: stretch; padding: clamp(1.8rem, 5vw, 3.5rem) 0; }
+        .auth-copy h1 { max-width: 13ch; margin: .6rem 0 1rem; font-size: clamp(2.3rem, 4vw, 3.7rem); line-height: 1.08; }
+        .auth-copy > p:not(.eyebrow) { max-width: 38ch; color: var(--muted); font-size: 1.05rem; line-height: 1.7; }
+        .auth-benefits { display: grid; gap: .9rem; margin: 2rem 0 0; padding: 1.2rem 0 0; border-top: 1px solid #D8DDCC; list-style: none; }
+        .auth-benefits li { display: flex; gap: .7rem; align-items: center; color: #3F4A35; font-size: .95rem; }
+        .auth-benefits i { width: 1.2rem; color: #65720E; }
+        .auth-form, .form-panel { padding: clamp(1.5rem, 4vw, 2.5rem); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; }
+        .auth-form h2 { margin: .25rem 0 .3rem; font-family: Georgia, "Times New Roman", serif; font-size: 2rem; font-weight: 500; }
+        .auth-form form { margin-top: 1.5rem; }
+        .form-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+        .field-help { margin: .4rem 0 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
+        .form-footnote { margin: 1.4rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
+        .form-footnote a { color: #53680D; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+        .content-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.5rem; }
+        .content-heading h1 { margin: 0; }
+        .form-panel { max-width: 820px; }
+        .current-image { display: block; width: min(100%, 360px); max-height: 200px; margin: .5rem 0 1rem; object-fit: cover; }
         @media (max-width: 520px) {
-            .topbar { align-items: flex-start; }
-            .topbar nav { flex-direction: column; align-items: flex-end; gap: .5rem; }
-            .auth-card { margin: 1.5rem auto; padding: 1.4rem; }
+            .topbar-inner { align-items: flex-start; }
+            .brand { font-size: .95rem; }
+            .topbar nav { flex-wrap: wrap; justify-content: flex-end; gap: .2rem; }
+            .nav-link { padding: .55rem .65rem; font-size: .85rem; }
+            .page-heading { align-items: flex-start; flex-direction: column; }
+            .page-heading .button { width: 100%; }
+            .school-actions form { margin-left: 0; }
+        }
+        @media (max-width: 760px) {
+            .auth-layout { grid-template-columns: 1fr; gap: 1rem; margin-top: 0; }
+            .auth-copy { padding: 1rem 0 .5rem; }
+            .auth-copy h1 { max-width: 18ch; font-size: clamp(2rem, 9vw, 2.8rem); }
+            .auth-benefits { gap: .65rem; margin-top: 1.2rem; }
+        }
+        @media (max-width: 520px) {
+            .form-columns { grid-template-columns: 1fr; gap: 0; }
+            .content-heading { align-items: flex-start; flex-direction: column; }
+            .content-heading .button { width: 100%; }
         }
     </style>
 </head>
 <body>
     <header class="topbar">
-        <a class="brand" href="{% url 'web_home' %}">Portail des écoles</a>
-        <nav>
-            {% if request.user.is_authenticated %}
-                <span>{{ request.user.username }}</span>
-                <form method="post" action="{% url 'web_logout' %}">
-                    {% csrf_token %}
-                    <button type="submit">Déconnexion</button>
-                </form>
-            {% else %}
-                <a href="{% url 'web_login' %}">Connexion</a>
-                <a href="{% url 'web_register' %}">Inscription</a>
-            {% endif %}
-        </nav>
+        <div class="topbar-inner">
+            <a class="brand" href="{% url 'web_home' %}">
+                <span class="brand-mark"><i class="fa-solid fa-school" aria-hidden="true"></i></span>
+                <span>Portail des écoles</span>
+            </a>
+            <nav aria-label="Navigation principale">
+                {% if request.user.is_authenticated %}
+                    <span class="user-chip">
+                        {% if request.user.profile_image %}
+                            <img class="user-avatar" src="{{ request.user.profile_image.url }}" alt="Photo de profil">
+                        {% else %}
+                            <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
+                        {% endif %}
+                        {{ request.user.username }}
+                    </span>
+                    <form method="post" action="{% url 'web_logout' %}">
+                        {% csrf_token %}
+                        <button type="submit"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Déconnexion</button>
+                    </form>
+                {% else %}
+                    <a class="nav-link" href="{% url 'web_login' %}"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>Connexion</a>
+                    <a class="nav-link nav-link-primary" href="{% url 'web_register' %}"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>Inscription</a>
+                {% endif %}
+            </nav>
+        </div>
     </header>
     <main class="page">
         {% if messages %}
             <ul class="messages">
                 {% for message in messages %}
-                    <li class="message {% if message.tags == 'error' %}error{% endif %}">{{ message }}</li>
+                    <li class="message {% if message.tags == 'error' %}error{% endif %}">
+                        <i class="fa-solid {% if message.tags == 'error' %}fa-circle-exclamation{% else %}fa-circle-check{% endif %}" aria-hidden="true"></i>
+                        <span>{{ message }}</span>
+                    </li>
                 {% endfor %}
             </ul>
         {% endif %}
